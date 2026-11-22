@@ -19,7 +19,7 @@ from szakdolgozat_backend.services.predictionServices import (
     get_prediction_history,
 )
 from szakdolgozat_backend.services.ratesServices import SelectedRateChart, WaterfallVariance, LatestRate, PreviousRate, StartPeriodRate, DailyPercentChange, PeriodPercentChange 
-from szakdolgozat_backend.services.mediaServices import NewsFilter, SelectedDateNews, build_media_dataset
+from szakdolgozat_backend.services.mediaServices import SelectedDateNews, build_media_dataset
 from szakdolgozat_backend.response_models.fx_performance import create_fx_performance_response
 from pydantic import StringConstraints
 
