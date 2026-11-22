@@ -2,13 +2,6 @@
 Functions for transforming data into the forms SciPy expects for correlation calculations.
 Functions that use SciPy to calculate correlation coefficients and p-values for the data.
 Functions that call a local llm in the container to analyze the correlation results and provide a summary of the findings.
-
-Tasks in other files:
-- eldönteni mit is akarunk megjelníteni a FrontEnd-en, az alapján hozzuk létre a correlationResults DataFrame-t.
-- snapshots/store: felvenni a correlationResults DataFrame-t a snapshotba, hogy az eredményeket el lehessen menteni késöbbi lekérdezésekhez.
-- api/pagesData: enpoint megírása, először kiolvasni a correlationResults DataFrame-t a snapshotból, majd ha nincs benne az adott párra vonatkozó eredmény, akkor kiszámolni és elmenteni a snapshotba.
-                    Fontos, hogy szinkron legyen, egyszerre csak egy kérés számoljon, a többiek várjanak, amíg az eredmény elkészül. 
-                    A snapshotot lockolni kell, hogy ne legyen race condition.
 """
 
 from datetime import date
@@ -264,10 +257,7 @@ async def analyze_correlation_results_with_llm(correlation_results_df: pd.DataFr
         correlation_results=correlation_rows.to_dict(orient="records")
     )
 
-    # Here you would call your local LLM with the correlation_results_str as input
-    # For example:
-    # llm_response = call_local_llm(correlation_results_str)
-    # return llm_response
+
     correlation_json = correlation_json.model_dump_json(indent=4)
     CORRELATION_ANALYSIS_PROMPT = f"""
     You are a financial data analyst specializing in FX markets and statistical analysis.

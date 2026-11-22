@@ -182,8 +182,6 @@ def get_media_analytics_data(
             flush=True,
         )
 
-        # Csak akkor kell alapadatokat visszaküldeni,
-        # ha IncludeMain=True.
         t0 = perf_counter()
         main_response = (
             build_media_dataset(snapshot, mainData)
@@ -259,14 +257,6 @@ def get_prediction_data(
     return result
 
 
-#TODO:
-#   -DONE: Response model véglegesítése, a front end miatt
-#   -DONE: Függvényeket írni amik visszadják a response modellhez szükséges adatokat.
-#   -DONE: llm függvény befejezése
-#   -DONE: lokálil ollama modell bekötése Containerbe
-#   -Mi a helyzet a percentChange %-al az elemzésnél?
-#   -LOCK miközben egy adott devizapáron elemzést csinálunk, ugyan arra a devizapárra ne lehessen újabb elemzést indítani, 
-#       amíg az előző nem fejeződött be. Várakoztatja amíg az a számolás befejeződik és akkor már cache-ből adja vissza az eredményt.
 @router.get("/pages/Correlation", response_model=CorrelationResponse)
 async def get_correlation_page_data(
     request: Request, 

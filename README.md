@@ -1,4 +1,95 @@
 
+# Backend fejlesztési és futtatási útmutató
+
+Az alábbi parancsokat a `Szakdolgozat_backend` könyvtárból kell futtatni.
+
+## UV és a `.venv` környezet felépítése
+
+Az UV telepítése után a projekt lockolt függőségei és a fejlesztői függőségek a következő paranccsal telepíthetők:
+
+```powershell
+uv sync --dev
+```
+
+Ez létrehozza vagy frissíti a projekt `.venv` környezetét a `uv.lock` alapján. A virtuális környezet közvetlenül is aktiválható PowerShellben:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Aktivált környezetből a projekt Python-interpretere a következőképpen ellenőrizhető:
+
+```powershell
+python --version
+```
+
+A környezetből való kilépés:
+
+```powershell
+deactivate
+```
+
+## Tesztek futtatása
+
+A teljes pytest tesztcsomag futtatása UV-val:
+
+```powershell
+uv run python -m pytest -ra
+```
+
+Csak egy tesztfájl futtatása:
+
+```powershell
+uv run python -m pytest tests/test_ratesCalculations.py -ra
+```
+
+Egy konkrét teszt futtatása név alapján:
+
+```powershell
+uv run python -m pytest tests/test_ratesCalculations.py -k average -ra
+```
+
+Sikeres futtatáskor a pytest `passed` eredményt és 0-s kilépési kódot jelez. Sikertelen teszt esetén `FAILED`, import- vagy gyűjtési probléma esetén `ERROR collecting` jelenik meg, és a parancs nem nulla kilépési kóddal áll le.
+
+## Docker indítása
+
+A Docker Desktop futása és a backend könyvtárában található `.env` fájl szükséges. A konténer image-ének felépítése és a backend indítása:
+
+```powershell
+docker compose up --build
+```
+
+A backend ezután a következő címen érhető el:
+
+```text
+http://localhost:8000
+```
+
+A szolgáltatás háttérben történő indítása:
+
+```powershell
+docker compose up --build -d
+```
+
+A konténer naplóinak megtekintése:
+
+```powershell
+docker compose logs -f backend
+```
+
+A szolgáltatás leállítása és a létrehozott konténerek eltávolítása:
+
+```powershell
+docker compose down
+```
+
+Az előrejelzési elemzés indításkor a következő környezeti változóval kapcsolható be:
+
+```powershell
+$env:RUN_PREDICTION_ANALYSIS = "1"
+docker compose up --build
+```
+
 # sources
 https://docs.astral.sh/uv/getting-started/features/#the-pip-interface
 
