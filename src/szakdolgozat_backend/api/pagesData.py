@@ -1,12 +1,12 @@
 import asyncio
 from datetime import date
-from fastapi.encoders import jsonable_encoder
 from typing_extensions import Annotated
 import logging
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from szakdolgozat_backend.response_models.chartResponses import DailyHeatmapResponse
 from szakdolgozat_backend.response_models.correlationResponses import AnyalysisPeriod, CategoryCorrelationRow, CorrelationObservationRow, CorrelationResponse, ExchangeRateSeriesRow, LLMAnalysisResponse
+from szakdolgozat_backend.response_models.dimensionResponses import DimensionsResponse
 from szakdolgozat_backend.response_models.mediaResponses import MediaAnalyticsResponse
 from szakdolgozat_backend.response_models.predictionResponses import (
     PredictionHistoryPointResponse,
@@ -20,7 +20,7 @@ from szakdolgozat_backend.services.predictionServices import (
 )
 from szakdolgozat_backend.services.ratesServices import SelectedRateChart, WaterfallVariance, LatestRate, PreviousRate, StartPeriodRate, DailyPercentChange, PeriodPercentChange 
 from szakdolgozat_backend.services.mediaServices import SelectedDateNews, build_media_dataset
-from szakdolgozat_backend.response_models.fx_performance import create_fx_performance_response
+from szakdolgozat_backend.response_models.fx_performance import FxPerformanceResponse, create_fx_performance_response
 from pydantic import StringConstraints
 
 from time import perf_counter
@@ -34,26 +34,26 @@ CurrencyCode = Annotated[
 
 router = APIRouter(prefix="/exchange-rates", tags=["Exchange Rates"])
 
-@router.get("/pages")
-def get_filter_data(request: Request):
+@router.get("/pages", response_model=DimensionsResponse)
+def get_filter_data(request: Request) -> DimensionsResponse:
     """Return DimTables for filtering in the front-end."""
     snapshot = request.app.state.snapshot
 
-    return jsonable_encoder({
-        "DimAuthors": snapshot.DimAuthors.to_dict(orient="records"),
-        "DimCategories": snapshot.DimCategories.to_dict(orient="records"),
-        "DimCurrencies": (snapshot.DimCurrencies.astype(object).where(snapshot.DimCurrencies.notna(), None).to_dict(orient="records")),
-        "DimSources": snapshot.DimSources.to_dict(orient="records"),
-    })
+    return DimensionsResponse(
+        DimAuthors=snapshot.DimAuthors.to_dict(orient="records"),
+        DimCategories=snapshot.DimCategories.to_dict(orient="records"),
+        DimCurrencies=(snapshot.DimCurrencies.astype(object).where(snapshot.DimCurrencies.notna(), None).to_dict(orient="records")),
+        DimSources=snapshot.DimSources.to_dict(orient="records"),
+    )
 
-@router.get("/pages/FX_performance")
+@router.get("/pages/FX_performance", response_model=FxPerformanceResponse)
 def get_fx_performance_data(
     request: Request, 
     BaseCurrency: str = Query(..., min_length=3, max_length=3), 
     TargetCurrency: str = Query(..., min_length=3, max_length=3), 
     StartDate:  date | None = None,
     ToDate: date | None = None
-    ):
+    ) -> FxPerformanceResponse:
 
     snapshot = request.app.state.snapshot
 
@@ -98,11 +98,11 @@ def get_fx_performance_data(
             waterfall_variance=waterfall_variance,
         )
 
-@router.get("/pages/Daily_heatmap")
+@router.get("/pages/Daily_heatmap", response_model=DailyHeatmapResponse)
 def get_daily_heatmap_data(
     request: Request,
     Currencies: Annotated[list[CurrencyCode] | None, Query()] = None,
-):
+) -> DailyHeatmapResponse:
     # legnagyobb DateID a FactExchange táblában lesz a date amit használunk. 
     # Oszlopok a Currencies listában a valuták. Sorok az összes elérhető valuta.
     # Oszlopok a TargetCurrencies, sorok a BaseCurrencies.
@@ -155,12 +155,12 @@ def get_daily_heatmap_data(
     return response
 
 
-@router.get("/pages/Media_analytics")
+@router.get("/pages/Media_analytics", response_model=MediaAnalyticsResponse)
 def get_media_analytics_data(
     request: Request,
     StartDate:  date,
     ToDate: date
-):
+) -> MediaAnalyticsResponse:
     # return értékek 
     # mainData = táblázat: Date, SourceName, CategoryName, Title, URL
     # ez a mainData, a Chart-okhoz szükséges adatokat a Front-End számolja ebből.

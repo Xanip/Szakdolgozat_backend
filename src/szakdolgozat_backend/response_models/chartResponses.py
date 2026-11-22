@@ -29,6 +29,16 @@ def waterfallVarianceResponse(waterfall_variance: DataFrame | None) -> dict:
         "waterfallVarianceChart_Y": waterfall_variance["Variance"].tolist() if waterfall_variance is not None else [],
     }
 
+class ExchangeRateChart(BaseModel):
+    """Line chart of the FX performance page, built by exchangeRateChartResponse()."""
+    lineChart_X: list[str]
+    lineChart_Y: list[float]
+
+class WaterfallVarianceChart(BaseModel):
+    """Monthly variance chart of the FX performance page, built by waterfallVarianceResponse()."""
+    waterfallVarianceChart_X: list[str]
+    waterfallVarianceChart_Y: list[float | None]
+
 class DailyHeatmapResponse(BaseModel):
     calculation_date: date | None
     x_data: list[str]
