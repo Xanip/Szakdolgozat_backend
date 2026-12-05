@@ -147,7 +147,8 @@ def predict_with_chronos(
     forecast = pipeline.predict_df(
         chronos_history,
         prediction_length=horizon,
-        quantile_levels=[0.05, 0.5, 0.95],
+        # 95%-os predikciós intervallum, egységesen a többi modellel.
+        quantile_levels=[0.025, 0.5, 0.975],
         id_column="id",
         timestamp_column="timestamp",
         target="target",
@@ -157,8 +158,8 @@ def predict_with_chronos(
     result = pd.DataFrame({
         "Date": future_dates,
         "PredictedRate": forecast["0.5"].to_numpy(),
-        "LowerBound": forecast["0.05"].to_numpy(),
-        "UpperBound": forecast["0.95"].to_numpy(),
+        "LowerBound": forecast["0.025"].to_numpy(),
+        "UpperBound": forecast["0.975"].to_numpy(),
     })
 
     logger.info(

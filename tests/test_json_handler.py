@@ -1,9 +1,9 @@
-from tests.prediction_analization_refactor.pipeline import (
+from tests.prediction_analysis.pipeline import (
 	_has_window,
 	build_best_model,
 	merge_predictions,
 )
-from tests.prediction_analization_refactor.storage import (
+from tests.prediction_analysis.storage import (
 	BEST_MODEL_FILENAME,
 	PREDICTIONS_FILENAME,
 	load_json,

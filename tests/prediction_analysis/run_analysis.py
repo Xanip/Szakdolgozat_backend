@@ -2,9 +2,9 @@
 
 From the Szakdolgozat_backend folder, any of these work:
 
-	python -m tests.prediction_analization_refactor
-	python -m tests.prediction_analization_refactor.run_analysis --pair EUR/USD
-	python tests/prediction_analization_refactor/run_analysis.py --mode all --force
+	python -m tests.prediction_analysis
+	python -m tests.prediction_analysis.run_analysis --pair EUR/USD
+	python tests/prediction_analysis/run_analysis.py --mode all --force
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ if __package__ in (None, ""):
 	for _path in (_backend_root / "src", _backend_root):
 		if str(_path) not in sys.path:
 			sys.path.insert(0, str(_path))
-	__package__ = "tests.prediction_analization_refactor"
+	__package__ = "tests.prediction_analysis"
 
 from szakdolgozat_backend.snapshots.loader import load_snapshot
 

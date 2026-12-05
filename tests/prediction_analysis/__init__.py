@@ -1,7 +1,7 @@
-"""Prediction backtesting (refactored version of tests/prediction_analization).
+"""Prediction backtesting.
 
 Entry point without the FastAPI app:
-	python -m tests.prediction_analization_refactor [--mode all] [--pair EUR/USD] [--force]
+	python -m tests.prediction_analysis [--mode all] [--pair EUR/USD] [--force]
 
 Modules:
 	config            - BacktestConfig, test windows, default pairs, thresholds

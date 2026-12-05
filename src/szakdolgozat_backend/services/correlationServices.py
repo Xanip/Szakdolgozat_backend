@@ -5,12 +5,16 @@ Functions that call a local llm in the container to analyze the correlation resu
 """
 
 from datetime import date
+import logging
+from time import perf_counter
 import numpy as np
 import pandas as pd
 import scipy
 from szakdolgozat_backend.response_models.correlationResponses import AnyalysisPeriod, CorrelationResponse, CorrelationResponseForLLM
 from szakdolgozat_backend.services.llmServices import generate_llm_response
 from szakdolgozat_backend.snapshots.store import Snapshot
+
+logger = logging.getLogger(__name__)
 
 def get_categories_number_distribution(snapshot: Snapshot) -> pd.DataFrame:
     """
@@ -153,6 +157,7 @@ def get_correlation_results(snapshot: Snapshot, BaseCurrency: str, TargetCurrenc
     Returns a DataFrame with the correlation results for each category.
     DataFrame columns: CategoryName, pearson_r, pearson_p_value, spearman_r, spearman_p_value, sample_size
     """
+    start = perf_counter()
 
     if correlation_data_df is None:
         correlation_data_df = get_correlation_data(snapshot, BaseCurrency, TargetCurrency)
@@ -236,6 +241,13 @@ def get_correlation_results(snapshot: Snapshot, BaseCurrency: str, TargetCurrenc
             spearman_p_values.loc[valid_spearman].astype(float),
             method="bh"
         )
+
+    logger.info(
+        "Correlation calculation finished for %s/%s in %.3f seconds",
+        BaseCurrency,
+        TargetCurrency,
+        perf_counter() - start,
+    )
 
     return results_df
 

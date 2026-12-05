@@ -3,7 +3,7 @@
 The pipeline calls write_report() with the in-memory documents. The module
 can also be run on its own to regenerate the report from existing JSON files:
 
-	python -m tests.prediction_analization_refactor.report
+	python -m tests.prediction_analysis.report
 """
 
 from __future__ import annotations

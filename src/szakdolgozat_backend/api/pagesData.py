@@ -257,6 +257,79 @@ def get_prediction_data(
     return result
 
 
+def build_correlation_response(snapshot, BaseCurrency: str, TargetCurrency: str) -> CorrelationResponse:
+    """Synchronous (CPU-bound) correlation calculation for one currency pair.
+
+    Runs in a worker thread (see get_correlation_page_data), so it must only
+    read the snapshot and must not touch the cache or the locks.
+    """
+    exchange_rate_series_df = get_exchange_rate_series(snapshot, BaseCurrency, TargetCurrency)
+    correlation_data_df = get_correlation_data(snapshot, BaseCurrency, TargetCurrency)
+    if snapshot.FactNews.empty:
+        data_start_date = None
+        data_end_date = None
+    else:
+        data_start_date = dateID_to_date(
+            snapshot, snapshot.FactNews["DateID"].min()
+        )
+        data_end_date = dateID_to_date(
+            snapshot, snapshot.FactNews["DateID"].max()
+        )
+
+    correlation_results_df = get_correlation_results(snapshot, BaseCurrency, TargetCurrency, correlation_data_df=correlation_data_df)
+
+    correlation_rows = correlation_results_df.rename(
+        columns={"CategoryName": "category_name"}
+    ).to_dict(orient="records")
+    correlation_results = [
+        CategoryCorrelationRow(**row) for row in correlation_rows
+    ]
+
+    paired_observations = []
+    for observation_date, group in correlation_data_df.groupby("Date", sort=True):
+        first_row = group.iloc[0]
+        observation_date = (
+            observation_date.date()
+            if hasattr(observation_date, "date")
+            else date.fromisoformat(str(observation_date))
+        )
+        paired_observations.append(
+            CorrelationObservationRow(
+                date=observation_date,
+                exchange_rate=float(first_row["ExchangeRate"]),
+                daily_change_pct=float(first_row["PercentChange"]),
+                news_count={
+                    row["CategoryName"]: int(row["CategoryCount"])
+                    for _, row in group.iterrows()
+                },
+            )
+        )
+
+    exchange_rate_series = [
+        ExchangeRateSeriesRow(
+            date=(
+                row["Date"].date()
+                if hasattr(row["Date"], "date")
+                else date.fromisoformat(str(row["Date"]))
+            ),
+            exchange_rate=float(row["ExchangeRate"]),
+        )
+        for _, row in exchange_rate_series_df.iterrows()
+    ]
+
+    return CorrelationResponse(
+        currency_pair=f"{BaseCurrency}/{TargetCurrency}",
+        correlation_analysis="",
+        analysis_period=AnyalysisPeriod(
+            start_date=data_start_date,
+            end_date=data_end_date,
+        ),
+        correlation_results=correlation_results,
+        paired_observations=paired_observations,
+        exchange_rate_series=exchange_rate_series,
+    )
+
+
 @router.get("/pages/Correlation", response_model=CorrelationResponse)
 async def get_correlation_page_data(
     request: Request, 
@@ -267,79 +340,32 @@ async def get_correlation_page_data(
     BaseCurrency = BaseCurrency.upper()
     TargetCurrency = TargetCurrency.upper()
     cache_key = (BaseCurrency, TargetCurrency)
+
+    # Fast path without the lock: a cached result is returned immediately,
+    # even while the LLM endpoint holds this pair's lock during generation.
+    cached_response = snapshot.CorrelationResponseCache.get(cache_key)
+    if cached_response is not None:
+        return cached_response
+
     correlation_lock = snapshot.CorrelationResponseLocks.setdefault(
         cache_key,
         asyncio.Lock(),
     )
     try:
         async with correlation_lock:
-            if cache_key in snapshot.CorrelationResponseCache:
-                return snapshot.CorrelationResponseCache[cache_key]
+            # Checked again under the lock: requests that waited here get the
+            # result computed by the request that held the lock before them.
+            cached_response = snapshot.CorrelationResponseCache.get(cache_key)
+            if cached_response is not None:
+                return cached_response
 
-            exchange_rate_series_df = get_exchange_rate_series(snapshot, BaseCurrency, TargetCurrency)
-            correlation_data_df = get_correlation_data(snapshot, BaseCurrency, TargetCurrency)
-            if snapshot.FactNews.empty:
-                data_start_date = None
-                data_end_date = None
-            else:
-                data_start_date = dateID_to_date(
-                    snapshot, snapshot.FactNews["DateID"].min()
-                )
-                data_end_date = dateID_to_date(
-                    snapshot, snapshot.FactNews["DateID"].max()
-                )
-
-            correlation_results_df = get_correlation_results(snapshot, BaseCurrency, TargetCurrency, correlation_data_df=correlation_data_df)
-
-            correlation_rows = correlation_results_df.rename(
-                columns={"CategoryName": "category_name"}
-            ).to_dict(orient="records")
-            correlation_results = [
-                CategoryCorrelationRow(**row) for row in correlation_rows
-            ]
-
-            paired_observations = []
-            for observation_date, group in correlation_data_df.groupby("Date", sort=True):
-                first_row = group.iloc[0]
-                observation_date = (
-                    observation_date.date()
-                    if hasattr(observation_date, "date")
-                    else date.fromisoformat(str(observation_date))
-                )
-                paired_observations.append(
-                    CorrelationObservationRow(
-                        date=observation_date,
-                        exchange_rate=float(first_row["ExchangeRate"]),
-                        daily_change_pct=float(first_row["PercentChange"]),
-                        news_count={
-                            row["CategoryName"]: int(row["CategoryCount"])
-                            for _, row in group.iterrows()
-                        },
-                    )
-                )
-
-            exchange_rate_series = [
-                ExchangeRateSeriesRow(
-                    date=(
-                        row["Date"].date()
-                        if hasattr(row["Date"], "date")
-                        else date.fromisoformat(str(row["Date"]))
-                    ),
-                    exchange_rate=float(row["ExchangeRate"]),
-                )
-                for _, row in exchange_rate_series_df.iterrows()
-            ]
-
-            result = CorrelationResponse(
-                currency_pair=f"{BaseCurrency}/{TargetCurrency}",
-                correlation_analysis="",
-                analysis_period=AnyalysisPeriod(
-                    start_date=data_start_date,
-                    end_date=data_end_date,
-                ),
-                correlation_results=correlation_results,
-                paired_observations=paired_observations,
-                exchange_rate_series=exchange_rate_series,
+            # The calculation runs in a worker thread, so the event loop keeps
+            # serving other requests; same-pair requests wait on the lock.
+            result = await asyncio.to_thread(
+                build_correlation_response,
+                snapshot,
+                BaseCurrency,
+                TargetCurrency,
             )
 
             snapshot.CorrelationResponseCache[cache_key] = result

@@ -19,56 +19,6 @@ PREDICTORS = {
     PredictionModel.CHRONOS2: predict_with_chronos,
 }
 
-def get_all_model_names() -> list[str]:
-    return list(PREDICTORS.keys())
-
-def get_prediction(
-        snapshot: Snapshot, 
-        predictionModel: str,
-        BaseCurrency: str, 
-        TargetCurrency: str, 
-        FromDate: date | None = None, 
-        ToDate: date | None = None
-) -> pd.DataFrame:
-
-    history = get_prediction_history(snapshot, BaseCurrency, TargetCurrency, FromDate, ToDate)
-    
-    model_name = predictionModel.upper()
-    predictor = PREDICTORS.get(model_name)
-
-    if predictor is None:
-        raise ValueError(f"Invalid prediction model: {predictionModel}")
-
-    if history.empty:
-        return pd.DataFrame(
-            columns=[
-                "Date",
-                "PredictedRate",
-                "LowerBound",
-                "UpperBound",
-            ]
-        )
-    
-    return  predictor(history)
-
-def get_all_predictions(
-    snapshot: Snapshot,
-    BaseCurrency: str,
-    TargetCurrency: str,
-    FromDate: date | None = None,
-    ToDate: date | None = None,
-) -> dict[str, pd.DataFrame]:
-    history = get_prediction_history(
-        snapshot,
-        BaseCurrency,
-        TargetCurrency,
-        FromDate,
-        ToDate,
-    )
-
-    return get_all_predictions_from_history(history)
-
-
 def get_all_predictions_from_history(
     history: pd.DataFrame,
 ) -> dict[str, pd.DataFrame]:
@@ -125,3 +75,56 @@ def get_prediction_history(snapshot: Snapshot, BaseCurrency: str, TargetCurrency
     return result[
         ["Date", "Rate", "BaseCurrency", "TargetCurrency"]
     ]
+
+
+"""Jelenleg nem használt függvények, amelyek késöbbi továbbfejlesztés esetén használhatóak lehetnek."""
+def get_all_model_names() -> list[str]:
+    return list(PREDICTORS.keys())
+
+"""Egy adott modell előrejelzését adja vissza"""
+def get_prediction(
+        snapshot: Snapshot, 
+        predictionModel: str,
+        BaseCurrency: str, 
+        TargetCurrency: str, 
+        FromDate: date | None = None, 
+        ToDate: date | None = None
+) -> pd.DataFrame:
+
+    history = get_prediction_history(snapshot, BaseCurrency, TargetCurrency, FromDate, ToDate)
+    
+    model_name = predictionModel.upper()
+    predictor = PREDICTORS.get(model_name)
+
+    if predictor is None:
+        raise ValueError(f"Invalid prediction model: {predictionModel}")
+
+    if history.empty:
+        return pd.DataFrame(
+            columns=[
+                "Date",
+                "PredictedRate",
+                "LowerBound",
+                "UpperBound",
+            ]
+        )
+    
+    return  predictor(history)
+
+"""Az összes modell előrejelzését visszaadja, history átadása nélkül"""
+def get_all_predictions(
+    snapshot: Snapshot,
+    BaseCurrency: str,
+    TargetCurrency: str,
+    FromDate: date | None = None,
+    ToDate: date | None = None,
+) -> dict[str, pd.DataFrame]:
+    history = get_prediction_history(
+        snapshot,
+        BaseCurrency,
+        TargetCurrency,
+        FromDate,
+        ToDate,
+    )
+
+    return get_all_predictions_from_history(history)

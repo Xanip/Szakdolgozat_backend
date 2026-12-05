@@ -79,7 +79,8 @@ def predict_with_prophet(exchange_rates: pd.DataFrame, horizon: int = 30, valida
 
     logger.info("Prophet started for %s/%s: %d observations, horizon=%d days",base,target,len(history),horizon)
 
-    model = Prophet()
+    # 95%-os predikciós intervallum, egységesen a többi modellel.
+    model = Prophet(interval_width=0.95)
     model.fit(history)
 
     future = model.make_future_dataframe(
