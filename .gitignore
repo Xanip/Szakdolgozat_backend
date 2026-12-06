@@ -46,5 +46,4 @@ Thumbs.db
 .uv/
 
 # analysis results
-tests/prediction_analization/results/
-tests/prediction_analysis/results/
+tests/prediction_analysis/results*/
